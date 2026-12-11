@@ -41,15 +41,24 @@ export function FilesPage() {
   const [sharingFor, setSharingFor] = useState<FileInfo | null>(null)
   const { confirm, dialog } = useConfirm()
 
-  const run = async (fn: () => Promise<unknown>) => {
+  /** Runs an action, then refreshes the file list. Returns false (and shows the error) if it failed. */
+  const run = async (fn: () => Promise<unknown>): Promise<boolean> => {
     setError(null)
     try {
       await fn()
       await refreshFiles()
       reloadSchema()
+      return true
     } catch (e) {
       setError((e as Error).message)
+      return false
     }
+  }
+
+  const removeFile = async (f: FileInfo) => {
+    if (!(await confirm(`Delete “${f.display_name}” and its ${fmtNum(f.row_count)} rows? This cannot be undone.`))) return
+    const deleted = await run(() => api(`/files/${f.id}`, { method: 'DELETE' }))
+    if (deleted && uploaded?.id === f.id) setUploaded(null)
   }
 
   const upload = async (file: File | undefined) => {
@@ -117,6 +126,10 @@ export function FilesPage() {
               <Button variant="primary" onClick={() => navigate('/')}>Open dashboard</Button>
               <Button onClick={() => setSettingsFor(uploaded)}>Column settings</Button>
               <Button onClick={() => setSharingFor(uploaded)}>Sharing</Button>
+              <Button variant="danger" onClick={() => removeFile(uploaded)}>
+                <TrashIcon aria-hidden size={16} />
+                Remove this upload
+              </Button>
             </div>
           </div>
         )}
@@ -233,18 +246,10 @@ export function FilesPage() {
                             >
                               <PencilSimpleIcon aria-hidden size={16} />
                             </button>
-                            <button
-                              type="button"
-                              aria-label={`Delete ${f.display_name}`}
-                              title="Delete"
-                              className={`${iconButtonCls} hover:border-red-300 hover:bg-red-50 hover:text-red-700`}
-                              onClick={async () => {
-                                if (await confirm(`Delete “${f.display_name}” and its ${fmtNum(f.row_count)} rows? This cannot be undone.`))
-                                  run(() => api(`/files/${f.id}`, { method: 'DELETE' }))
-                              }}
-                            >
+                            <Button size="sm" variant="danger" aria-label={`Delete ${f.display_name}`} onClick={() => removeFile(f)}>
                               <TrashIcon aria-hidden size={16} />
-                            </button>
+                              Delete
+                            </Button>
                           </>
                         )}
                       </div>
