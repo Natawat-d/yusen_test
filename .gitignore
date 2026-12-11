@@ -1,0 +1,14 @@
+# Confidential sample data — never commit
+input/
+*.xlsx
+*.xlsm
+
+.env
+backend/data/
+backend/.venv/
+backend/tests/.tmp-data/
+**/__pycache__/
+.pytest_cache/
+frontend/node_modules/
+frontend/dist/
+.DS_Store

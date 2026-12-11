@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+openpyxl>=3.1
+python-multipart>=0.0.9
+defusedxml>=0.7  # openpyxl uses it automatically to parse untrusted XML safely

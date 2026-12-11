@@ -1,0 +1,31 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        BASE_PATH: ${BASE_PATH:-/yusen}
+    container_name: yusen-report
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BASE_PATH: ${BASE_PATH:-/yusen}
+    ports:
+      - "127.0.0.1:${HOST_PORT:-3630}:8000"   # only the reverse proxy can reach it
+    volumes:
+      - yusen-data:/data                      # SQLite database + uploaded files
+    mem_limit: 512m
+    # Locked-down container: code and OS files read-only, only /data (the
+    # database volume) and a small /tmp are writable; no Linux capabilities.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+
+volumes:
+  yusen-data:
